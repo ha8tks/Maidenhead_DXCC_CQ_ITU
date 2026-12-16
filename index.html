@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maidenhead locator → DXCC, CQ zone, ITU zone</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px; max-width: 860px; }
+  textarea { width: 100%; font: 16px monospace; padding: 6px; box-sizing: border-box; }
+  button { font-size: 16px; padding: 6px 16px; margin-top: 6px; }
+  table { border-collapse: collapse; margin-top: 16px; width: 100%; }
+  th, td { border-bottom: 1px solid #ddd; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #f4f4f4; }
+  td.loc { font-family: monospace; font-size: 15px; }
+  .muted { color: #666; font-size: 13px; } .none { color: #1f6fb2; } .bad { color: #b00; }
+  .multi { color: #a60; font-size: 13px; }
+</style>
+</head>
+<body>
+<h2>Maidenhead locator → DXCC, CQ zone, ITU zone</h2>
+<p>For a 6-character locator: its DXCC entity, CQ zone and ITU zone, from the three lookup files below (all read in the browser, no server code). A cell with no DXCC is not on land.</p>
+<textarea id="loc" rows="3" placeholder="e.g. JN97MM  — several locators separated by space / new line" autofocus>JN97MM IM12NP FN31PR IN40AA</textarea><br>
+<button id="go">Look up</button> <span id="state" class="muted">loading the data…</span>
+<table id="out" hidden><thead><tr><th>Locator</th><th>DXCC entity</th><th>CQ zone</th><th>ITU zone</th></tr></thead><tbody></tbody></table>
+<p class="muted">Data © OpenStreetMap contributors, ODbL 1.0. A border cell belongs to every area it touches.
+Serve the folder over http (e.g. <code>python -m http.server</code>) — browsers do not let a page read local files.</p>
+<script src="js/qra6rle.js"></script>
+<script>
+let Q = null, NAMES = {};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+function cell(codes, fmt, empty) {
+  if (!codes.length) return `<td class="none">${empty}</td>`;
+  return '<td>' + codes.map(c => esc(fmt(c))).join('<br>') + (codes.length > 1 ? '<div class="multi">border cell</div>' : '') + '</td>';
+}
+function run() {
+  if (!Q) return;
+  const locs = document.getElementById('loc').value.toUpperCase().split(/[\s,;]+/).filter(Boolean).slice(0, 500);
+  const tb = document.querySelector('#out tbody'); tb.innerHTML = '';
+  for (const l of locs) {
+    const tr = document.createElement('tr');
+    if (!Qra6Rle.cellXY(l)) { tr.innerHTML = `<td class="loc">${esc(l)}</td><td colspan="3" class="bad">invalid locator (6 characters, e.g. JN97MM)</td>`; }
+    else { const r = Q.map(q => q.lookup(l)); tr.innerHTML = `<td class="loc">${esc(l)}</td>` + cell(r[0], c => (NAMES[c] ? NAMES[c] + ' ' : '') + '(' + c + ')', 'not on land (sea)') + cell(r[1], c => String(c), '–') + cell(r[2], c => String(c), '–'); }
+    tb.appendChild(tr);
+  }
+  document.getElementById('out').hidden = !locs.length;
+}
+(async () => {
+  try {
+    Q = await Promise.all([
+      Qra6Rle.load('data/qra_osm.bin'),
+      Qra6Rle.load('data/cq_osm.bin'),
+      Qra6Rle.load('data/itu_osm.bin')
+    ]);
+    NAMES = await (await fetch('data/dxcc_names.json')).json();
+    document.getElementById('state').textContent = '';
+    run();
+  } catch (e) { document.getElementById('state').textContent = 'The data could not be loaded: ' + e.message; }
+})();
+document.getElementById('go').addEventListener('click', run);
+document.getElementById('loc').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(); } });
+</script>
+</body>
+</html>
