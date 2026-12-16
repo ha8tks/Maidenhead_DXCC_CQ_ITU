@@ -1,5 +1,7 @@
 # Maidenhead_DXCC_CQ_ITU — locator → DXCC, CQ zone, ITU zone
 
+**Live demo:** <https://ha8tks.github.io/Maidenhead_DXCC_CQ_ITU/>
+
 One demo page (`index.html`, HTML + JavaScript, no server code): for a 6-character Maidenhead locator it shows the
 DXCC entity, the CQ zone and the ITU zone. A cell with no DXCC entity is not on land: the page says so.
 
