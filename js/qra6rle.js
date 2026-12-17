@@ -1,6 +1,6 @@
-// Reader for the QRA6RLE1 files (qra_osm.bin, cq_osm.bin, itu_osm.bin): 6-character Maidenhead locator ->
+// Reader for the QRA6RLE1 files (qra_osm.bin, cq_osm.bin, itu_osm.bin): 2-, 4- or 6-character Maidenhead locator ->
 // code(s) (DXCC entity, CQ zone or ITU zone). No dependencies; works in any browser.
-//   const q = await Qra6Rle.load('data/cq_osm.bin');   q.lookup('JN97KM')  // [15]
+//   const q = await Qra6Rle.load('data/cq_osm.bin');   q.lookup('JN97KM')  // [15]   q.lookup('JN')  // [14, 15, ...]
 // Format: see README.md. MIT license.
 class Qra6Rle {
   static async load(url) {
@@ -25,21 +25,34 @@ class Qra6Rle {
     const c = i => l.charCodeAt(i) - 65;
     return [c(0) * 240 + +l[2] * 24 + c(4), c(1) * 240 + +l[3] * 24 + c(5)];
   }
-  /** codes of the cell (6, 8 or 10 characters; the first 6 count); [] = none / invalid */
+  /** the cell range of a 2-character field, a 4-character square or a 6-character cell (8 / 10 characters: the
+   *  first 6 count): [x0, x1, y0, y1] (x0 <= x < x1), or null when the locator is invalid */
+  static range(loc) {
+    const l = String(loc).trim().toUpperCase();
+    if (/^[A-R]{2}$/.test(l)) { const x = (l.charCodeAt(0) - 65) * 240, y = (l.charCodeAt(1) - 65) * 240; return [x, x + 240, y, y + 240]; }
+    if (/^[A-R]{2}[0-9]{2}$/.test(l)) { const x = (l.charCodeAt(0) - 65) * 240 + +l[2] * 24, y = (l.charCodeAt(1) - 65) * 240 + +l[3] * 24; return [x, x + 24, y, y + 24]; }
+    if (!/^[A-R]{2}[0-9]{2}[A-X]{2}(?:[0-9]{2}(?:[A-X]{2})?)?$/.test(l)) return null;
+    const xy = Qra6Rle.cellXY(l); return [xy[0], xy[0] + 1, xy[1], xy[1] + 1];
+  }
+  static valid(loc) { return Qra6Rle.range(loc) !== null; }
+  /** codes of the field / square / cell: every code whose area it overlaps, sorted; [] = none / invalid */
   lookup(loc) {
-    const xy = Qra6Rle.cellXY(loc);
-    if (!xy || xy[1] >= this.rows) return [];
-    const [x, y] = xy, a = this.rowStart[y], e = this.rowStart[y + 1];
-    if (e <= a) return [];
-    const p = { p: this.roff + a }, n = this.varint(p);
-    let pos = 0;
-    for (let i = 0; i < n; i++) {
-      pos += this.varint(p); const len = this.varint(p), cid = this.varint(p);
-      if (x < pos) return [];
-      if (x < pos + len) return this.combos[cid] || [];
-      pos += len;
+    const r = Qra6Rle.range(loc);
+    if (!r) return [];
+    const [x0, x1, y0, y1] = r, out = new Set();
+    for (let y = y0; y < y1 && y < this.rows; y++) {
+      const a = this.rowStart[y], e = this.rowStart[y + 1];
+      if (e <= a) continue;
+      const p = { p: this.roff + a }, n = this.varint(p);
+      let pos = 0;
+      for (let i = 0; i < n; i++) {
+        pos += this.varint(p); const len = this.varint(p), cid = this.varint(p);
+        if (pos >= x1) break;
+        if (pos + len > x0) for (const c of this.combos[cid] || []) out.add(c);
+        pos += len;
+      }
     }
-    return [];
+    return [...out].sort((a, b) => a - b);
   }
 }
 if (typeof module !== 'undefined') module.exports = Qra6Rle;

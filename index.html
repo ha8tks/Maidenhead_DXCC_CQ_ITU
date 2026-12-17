@@ -18,8 +18,8 @@
 </head>
 <body>
 <h2>Maidenhead locator → DXCC, CQ zone, ITU zone</h2>
-<p>For a 6-character locator: its DXCC entity, CQ zone and ITU zone, from the three lookup files below (all read in the browser, no server code). A cell with no DXCC is not on land.</p>
-<textarea id="loc" rows="3" placeholder="e.g. JN97MM  — several locators separated by space / new line" autofocus>JN97MM IM12NP FN31PR IN40AA</textarea><br>
+<p>For a 2-, 4- or 6-character locator (field, square or cell): its DXCC entities, CQ zones and ITU zones (a field or square on a border: all of them), from the three lookup files below (all read in the browser, no server code). A cell with no DXCC is not on land.</p>
+<textarea id="loc" rows="3" placeholder="e.g. JN, JN97 or JN97MM  — several locators separated by space / new line" autofocus>JN JN97 JN97MM IM12NP FN31PR IN40AA</textarea><br>
 <button id="go">Look up</button> <span id="state" class="muted">loading the data…</span>
 <table id="out" hidden><thead><tr><th>Locator</th><th>DXCC entity</th><th>CQ zone</th><th>ITU zone</th></tr></thead><tbody></tbody></table>
 <p class="muted">Data © OpenStreetMap contributors, ODbL 1.0. A border cell belongs to every area it touches.
@@ -30,7 +30,7 @@ let Q = null, NAMES = {};
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 function cell(codes, fmt, empty) {
   if (!codes.length) return `<td class="none">${empty}</td>`;
-  return '<td>' + codes.map(c => esc(fmt(c))).join('<br>') + (codes.length > 1 ? '<div class="multi">border cell</div>' : '') + '</td>';
+  return '<td>' + codes.map(c => esc(fmt(c))).join('<br>') + (codes.length > 1 ? '<div class="multi">on a border</div>' : '') + '</td>';
 }
 function run() {
   if (!Q) return;
@@ -38,8 +38,8 @@ function run() {
   const tb = document.querySelector('#out tbody'); tb.innerHTML = '';
   for (const l of locs) {
     const tr = document.createElement('tr');
-    if (!Qra6Rle.cellXY(l)) { tr.innerHTML = `<td class="loc">${esc(l)}</td><td colspan="3" class="bad">invalid locator (6 characters, e.g. JN97MM)</td>`; }
-    else { const r = Q.map(q => q.lookup(l)); tr.innerHTML = `<td class="loc">${esc(l)}</td>` + cell(r[0], c => (NAMES[c] ? NAMES[c] + ' ' : '') + '(' + c + ')', 'not on land (sea)') + cell(r[1], c => String(c), '–') + cell(r[2], c => String(c), '–'); }
+    if (!Qra6Rle.valid(l)) { tr.innerHTML = `<td class="loc">${esc(l)}</td><td colspan="3" class="bad">invalid locator (2, 4 or 6 characters, e.g. JN, JN97, JN97MM)</td>`; }
+    else { const r = Q.map(q => q.lookup(l)); tr.innerHTML = `<td class="loc">${esc(l)}</td>` + cell(r[0], c => (NAMES[c] ? NAMES[c] + ' ' : '') + '(' + c + ')', l.length <= 4 ? 'sea only' : 'not on land (sea)') + cell(r[1], c => String(c), '–') + cell(r[2], c => String(c), '–'); }
     tb.appendChild(tr);
   }
   document.getElementById('out').hidden = !locs.length;
