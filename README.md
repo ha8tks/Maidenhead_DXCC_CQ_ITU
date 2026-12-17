@@ -6,7 +6,7 @@ One demo page (`index.html`, HTML + JavaScript, no server code): for a 2-, 4- or
 (field, square or cell) it shows the DXCC entities, the CQ zones and the ITU zones it overlaps (one each inside an
 area, several on a border). A cell with no DXCC entity is not on land: the page says so.
 
-The three lookup files come from their own repositories (with their lists, readers and description):
+The three lookup files come from their own repositories (with their readers and description):
 
 | File | From |
 |---|---|
@@ -46,7 +46,7 @@ console.log(dxcc.lookup('JN97KM'), cq.lookup('JN97KM'), itu.lookup('JN97KM'));  
 
 ## License
 
-* **Data** (`data/`, `lists/`): derived from OpenStreetMap, © OpenStreetMap contributors, available under the
+* **Data** (`data/`): derived from OpenStreetMap, © OpenStreetMap contributors, available under the
   [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). If you use it, credit
   “© OpenStreetMap contributors”; a modified database you publish must stay under the ODbL.
 * **Code** (`php/`, `python/`, `js/`, `demo/`): MIT, see `LICENSE`.
