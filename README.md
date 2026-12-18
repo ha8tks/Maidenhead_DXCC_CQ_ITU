@@ -1,6 +1,9 @@
-# Maidenhead_DXCC_CQ_ITU — locator → DXCC, CQ zone, ITU zone
+# Maidenhead_DXCC_CQ_ITU_6char — locator → DXCC, CQ zone, ITU zone
 
-**Live demo:** <https://ha8tks.github.io/Maidenhead_DXCC_CQ_ITU/>
+**Live demo:** <https://ha8tks.github.io/Maidenhead_DXCC_CQ_ITU_6char/>
+
+For 8- and 10-character locators (about 20 × 20 m squares along the borders and coasts) see
+[Maidenhead_DXCC_CQ_ITU_10char](https://github.com/ha8tks/Maidenhead_DXCC_CQ_ITU_10char).
 
 One demo page (`index.html`, HTML + JavaScript, no server code): for a 2-, 4- or 6-character Maidenhead locator
 (field, square or cell) it shows the DXCC entities, the CQ zones and the ITU zones it overlaps (one each inside an
